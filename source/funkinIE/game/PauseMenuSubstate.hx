@@ -248,9 +248,10 @@ class PauseMenuSubstate extends MusicBeatSubstate {
 
 	public function changeCur(change:Int) {
 		curSelect += change;
-
+		/*
 		if (change != 0)
 			core.audio.SoundFX.randomPitch(Paths.getPath('menus/scrollMenu', 'sound'), 0.9, 1, 0.7);
+		*/
 
 		if (curSelect >= options.length)
 			curSelect = 0;
