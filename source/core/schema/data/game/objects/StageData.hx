@@ -38,7 +38,7 @@ class StageDataConfig {
 	 */
 	public static function parseStageData(stageId:String):Null<StageData> {
 		final path = 'game/stages/$stageId/$stageId';
-		var stageData:Null<StageData> = FormatJson.readJson(Paths.getPath(path, JSON));
+		var stageData:Null<StageData> = FormatJson.readJson(Paths.json(path));
 
 		if (stageData == null || stageData.elements == null) {
 			Console.log('Stage: WARNING: "$stageId" is not a stage format the engine reads, using stage', true);

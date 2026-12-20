@@ -7,7 +7,7 @@ import funkinIE.game.objects.sprites.Character;
 
 class GameOverSubstate extends states.substates.MusicBeatSubstate {
 	var char:Character = null;
-	var gameOverData:CharacterData;
+	var gameOverData:Null<CharacterData>;
 
 	var sound:String = 'default/fnf_loss_sfx';
 	var music:String = 'default/gameOver';
@@ -52,7 +52,7 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 				continue;
 			}
 
-			gameOverData = FormatJson.readJson(Paths.getPath('game/characters/${data.name}/${data.name}', 'json'));
+			gameOverData = CharacterDataConfig.parseCharacterData(data.name);
 
 			var deathCharName:String = (gameOverData != null && gameOverData.gameplay != null && gameOverData.gameplay.death != null) ? gameOverData.gameplay.death.character : data.name;
 
@@ -90,7 +90,7 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 		PlayState.instance.cameraController.isLock = false;
 		PlayState.instance.cameraController.followChar(char);
 
-		MasterAudio.playSFX(Paths.getPath('game/general/sounds/death/' + sound, 'sound'));
+		MasterAudio.playSFX(Paths.sound('game/general/sounds/death/' + sound));
 
 		char.playAnim('firstDeath');
 
@@ -110,14 +110,15 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 
 		if (char.isFinished('firstDeath')) {
 			char.playAnim('deathLoop', true);
-			FlxG.sound.playMusic(Paths.getPath('game/general/sounds/death/' + music, 'music'));
+			FlxG.sound.playMusic(Paths.music('game/general/sounds/death/' + music));
 		}
 
 		if (Controls.ACCEPT) {
 			confirm = true;
 			char.playAnim('deathConfirm', true);
 			FlxG.sound.music?.stop();
-			MasterAudio.playSFX(Paths.getPath('game/general/sounds/death/' + endSound, 'music'));
+			MasterAudio.playSFX(Paths.music('game/general/sounds/death/' + endSound));
+
 			new flixel.util.FlxTimer().start(0.7, function(_) {
 				FlxG.camera.fade(flixel.util.FlxColor.BLACK, 2, false, function() {
 					close();

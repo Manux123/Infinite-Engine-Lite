@@ -1,4 +1,4 @@
-package funkinIE.game.controllers;
+package funkinIE.game.controllers.notes;
 
 import funkinIE.game.objects.sprites.notes.Note;
 import modding.scripting.ScriptHandler;
@@ -16,7 +16,7 @@ class NoteTypeController {
 			if (type == 'normal' || type == '' || handlers.exists(type))
 				continue;
 
-			var path = Paths.getPath('notetypes/$type', 'script');
+			var path = Paths.script('notetypes/$type');
 			if (path == null || !Paths.exists(path))
 				continue;
 

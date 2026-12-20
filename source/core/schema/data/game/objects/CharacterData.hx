@@ -57,10 +57,10 @@ class CharacterDataConfig {
 	 */
 	public static function parseCharacterData(charId:String):Null<CharacterData> {
 		final path = 'game/characters/$charId/$charId';
-		var charData:Null<CharacterData> = FormatJson.readJson(Paths.getPath(path, JSON));
+		var charData:Null<CharacterData> = FormatJson.readJson(Paths.json(path));
 
 		if (charData == null || charData.render == null || charData.gameplay == null)
-			charData = FormatJson.readJson(Paths.getPath('game/characters/infinite/infinite', JSON));
+			charData = FormatJson.readJson(Paths.json('game/characters/infinite/infinite'));
 
 		return charData ?? FormatJson.getCharDataPlaceholder();
 	}

@@ -6,56 +6,75 @@ import core.system.Memory;
 import openfl.utils.Assets;
 import core.util.SpriteUtil;
 import flixel.graphics.FlxGraphic;
+import core.schema.enums.AssetType;
 import flixel.graphics.frames.FlxAtlasFrames;
-import flixel.graphics.frames.FlxFramesCollection;
 
 @:nullSafety
 class Paths {
 	public static var currentSong:String = "";
 
-	public static function getPath(path:String, ?type:core.schema.enums.AssetType = DEFAULT):Dynamic {
+	static inline function song():String
+		return funkinIE.game.PlayState.instance?.songFolder ?? currentSong;
+
+	static function resolve<T>(label:String, finder:() -> Null<T>):Null<T> {
 		try {
-			return switch (type) {
-				case DATA:
-					Library.findLib(path) ?? Library.findLib('data/' + path);
-				case JSON:
-					Library.findLib(path + '.json');
-				case FONT:
-					Library.findLib("general/fonts/" + path);
-				case IMAGE:
-					Library.findLib(path + '.png') ?? Library.findLib('images/' + path + '.png');
-				case SOUND, MUSIC:
-					Library.findLib(path + '.ogg');
-				case VIDEOS:
-					Library.findLib("general/videos/" + path + '.mp4');
-				case SONG_AUDIO:
-					var songName = funkinIE.game.PlayState.instance?.songFolder ?? currentSong;
-					Library.findLib('game/songs/$songName/audio/$path.ogg') ?? Library.findLib('songs/$songName/$path.ogg');
-				case ANIMATED:
-					getAnimated(path);
-				case XML:
-					Library.findLib(path + '.xml');
-				case SONG_SCRIPT:
-					var songName = funkinIE.game.PlayState.instance?.songFolder ?? currentSong;
-					Library.findLib('songs/$songName/scripts/$path.hx');
-				case SHADERS:
-					Library.findLib('general/shaders/$path.frag');
-				// scripting
-				case STATES:
-					Library.findLib(resolveScript('source/states/$path'));
-				case SUBSTATES:
-					Library.findLib(resolveScript('source/substates/$path'));
-				case TYPEDEFS:
-					Library.findLib(resolveScript('source/typedefs/$path'));
-				case SCRIPT:
-					Library.findLib(resolveScript(path));
-				default:
-					Library.findLib(path);
-			}
-		} catch (e:Dynamic) {
-			Console.log('Paths: "$path" not found: $e', true);
+			return finder();
+		} catch (e:haxe.Exception) {
+			Console.log('Paths: "$label" not found: ${e.message}', true);
 			return null;
 		}
+	}
+
+	public static function raw(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path));
+
+	public static function data(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path));
+
+	public static function json(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path + '.json'));
+
+	public static function font(path:String):Null<String>
+		return resolve(path, () -> Library.findLib("general/fonts/" + path));
+
+	public static function image(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path + '.png'));
+
+	public static function animated(path:String):Dynamic
+		return getAnimated(path);
+
+	public static function sound(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path + '.ogg'));
+
+	public static function music(path:String):Null<String>
+		return sound(path);
+
+	public static function video(path:String):Null<String>
+		return resolve(path, () -> Library.findLib("general/videos/" + path + '.mp4'));
+
+	public static function songAudio(path:String):Null<String>
+		return resolve(path, () -> Library.findLib('game/songs/${song()}/audio/$path.ogg'));
+
+	public static function xml(path:String):Null<String>
+		return resolve(path, () -> Library.findLib(path + '.xml'));
+
+	public static function shader(path:String):Null<String> {
+		return resolve(path, () -> {
+			return Library.findLib('general/shaders/$path') ?? Library.findLib('general/shaders/$path.frag');
+		});
+	}
+
+	public static function stateScript(path:String):Null<String>
+		return script(path, STATES);
+
+	public static function substateScript(path:String):Null<String>
+		return script(path, SUBSTATES);
+
+	public static function script(path:String, ?type:Null<AssetType>):Null<String> {
+		final resolvedType:AssetType = type ?? SCRIPT;
+		final folder:Null<String> = resolvedType.scriptFolder();
+		final fullPath:String = (folder == null || folder == "") ? path : '$folder/$path';
+		return resolve(fullPath, () -> Library.findLib(resolveScript(fullPath)));
 	}
 
 	/**
@@ -67,14 +86,9 @@ class Paths {
 		if (path == null || StringTools.trim(path) == "")
 			return false;
 		try {
-			if (Assets.exists(path))
-				return true;
-			if (FileSystem.exists(Path.normalize(path)))
-				return true;
-		} catch (e:Dynamic) {
+			return Assets.exists(path) || FileSystem.exists(Path.normalize(path));
+		} catch (e:haxe.Exception)
 			return false;
-		}
-		return false;
 	}
 
 	public static function searchAbsolutePath(path:String):Null<String> {
@@ -90,16 +104,8 @@ class Paths {
 		return null;
 	}
 
-	public static function resolveScript(path:Null<String>):String {
-		var extensions = ['.hx', '.hxc'];
-		for (ext in extensions) {
-			if (ext == '.hxc')
-				continue;
-			if (exists(Library.findLib('$path$ext')))
-				return path + ext;
-		}
+	public static inline function resolveScript(path:Null<String>):String
 		return path + '.hx';
-	}
 
 	public static function getAnimated(path:Null<String>):Dynamic {
 		if (path == null || StringTools.trim(path) == "")

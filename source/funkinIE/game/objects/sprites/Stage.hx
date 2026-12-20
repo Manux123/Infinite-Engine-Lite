@@ -50,7 +50,7 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 	#if HSCRIPT_ALLOWED
 	function initStageScript():Void {
 		stageScript = new ScriptHandler(this);
-		stageScript.load(Paths.getPath('game/stages/$stage/$stage', 'script'));
+		stageScript.load(Paths.script('game/stages/$stage/$stage'));
 		stageScript.executeAll();
 		stageScript.call('onCreate', []);
 	}

@@ -3,6 +3,7 @@ package funkinIE.transitions.loading;
 import core.schema.interfaces.HotReloading;
 import core.schema.data.song.SongConfig;
 import core.schema.data.game.objects.*;
+import funkinIE.game.objects.sprites.notes.NoteSkins;
 
 class LoadingState extends MusicBeatState {
 	public var onQueueCollect:Null<LoadingState->Void>;
@@ -146,7 +147,7 @@ class LoadingState extends MusicBeatState {
 	}
 
 	function collectSplashAssets(skinName:String) {
-		var splashData:Null<NoteSkinData> = funkinIE.game.objects.sprites.notes.NoteSkins.read(skinName, 'splashes');
+		var splashData:Null<NoteSkinData> = NoteSkins.read(skinName, 'splashes');
 		if (splashData != null && splashData.props != null && splashData.props.path != null) {
 			var folder = splashData.props.folder ?? 'game/noteskins/$skinName/splashes';
 			enqueue(folder == '' ? splashData.props.path : '$folder/${splashData.props.path}');
@@ -155,19 +156,19 @@ class LoadingState extends MusicBeatState {
 
 	function collectCountdownAssets(countdownName:String, noteSkin:String) {
 		var imageFolder = 'game/ui/countdown/$countdownName';
-		var countData:core.schema.data.game.objects.CountdownData = null;
+		var countData:CountdownData = null;
 
 		if (countdownName == 'default') {
-			var fromSkin:core.schema.data.game.objects.CountdownData = funkinIE.game.objects.sprites.notes.NoteSkins.read(noteSkin, 'countdown');
+			var fromSkin:CountdownData = NoteSkins.read(noteSkin, 'countdown');
 			if (fromSkin != null) {
 				countData = fromSkin;
-				var folder = funkinIE.game.objects.sprites.notes.NoteSkins.imageFolder(noteSkin, 'countdown');
+				var folder = NoteSkins.imageFolder(noteSkin, 'countdown');
 				imageFolder = StringTools.endsWith(folder, '/') ? folder.substr(0, folder.length - 1) : folder;
 			}
 		}
 
 		if (countData == null)
-			countData = FormatJson.readJson(Paths.getPath('game/ui/countdown/$countdownName/$countdownName', 'json'));
+			countData = FormatJson.readJson(Paths.json('game/ui/countdown/$countdownName/$countdownName'));
 
 		if (countData == null || countData.countdown == null)
 			return;
@@ -181,20 +182,20 @@ class LoadingState extends MusicBeatState {
 	function collectSongAudio(song:SongConfig, songFolder:String) {
 		Paths.currentSong = songFolder;
 
-		enqueueAudio(Paths.getPath('Inst' + (song.instPrefix ?? ''), SONG_AUDIO));
+		enqueueAudio(Paths.songAudio('Inst' + (song.instPrefix ?? '')));
 		if (song.needVoices) {
 			if (song.vocs == null || song.vocs.length == 0) {
-				enqueueAudio(Paths.getPath('Voices' + (song.vocPrefix ?? ''), SONG_AUDIO));
+				enqueueAudio(Paths.songAudio('Voices' + (song.vocPrefix ?? '')));
 			} else {
 				for (i in 0...song.chars.length) {
 					var stem = i < song.vocs.length ? song.vocs[i] : null;
 					if (stem == null || stem == '')
 						continue;
 					var name = stem;
-					var resolved = Paths.getPath(name, SONG_AUDIO);
+					var resolved = Paths.songAudio(name);
 					while (resolved == null && name.lastIndexOf('-') > 0) {
 						name = name.substr(0, name.lastIndexOf('-'));
-						resolved = Paths.getPath(name, SONG_AUDIO);
+						resolved = Paths.songAudio(name);
 					}
 					enqueueAudio(resolved);
 				}
@@ -246,7 +247,7 @@ class LoadingState extends MusicBeatState {
 	}
 
 	function collectNoteSkinAssets(skinName:String) {
-		var noteSkinData:Null<NoteSkinData> = funkinIE.game.objects.sprites.notes.NoteSkins.read(skinName, 'strumnotes');
+		var noteSkinData:Null<NoteSkinData> = NoteSkins.read(skinName, 'strumnotes');
 		if (noteSkinData != null && noteSkinData.props != null && noteSkinData.props.path != null) {
 			var folder = noteSkinData.props.folder;
 			enqueue(folder != null

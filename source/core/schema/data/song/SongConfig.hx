@@ -43,7 +43,7 @@ class SongConfig {
 		}
 
 		if (songData == null) {
-			var raw:Dynamic = FormatJson.readJson(Paths.getPath(baseFile, 'json'));
+			var raw:Dynamic = FormatJson.readJson(Paths.json(baseFile));
 			var meta:Dynamic = null;
 
 			if (raw == null)
@@ -96,8 +96,7 @@ class SongConfig {
 
 	private function tryLoadVSliceMeta(songFolder:String, diff:String):Dynamic {
 		var diffMeta:String = (diff != 'easy' && diff != 'normal' && diff != 'hard') ? '-$diff' : '';
-		var path = Paths.getPath('songs/$songFolder/$songFolder-metadata$diffMeta',
-			'json') ?? Paths.getPath('game/songs/$songFolder/$songFolder-metadata$diffMeta', 'json');
+		var path = Paths.json('songs/$songFolder/$songFolder-metadata$diffMeta') ?? Paths.json('game/songs/$songFolder/$songFolder-metadata$diffMeta');
 		if (path != null && Paths.exists(path)) {
 			var meta:Dynamic = FormatJson.readJson(path);
 			if (meta != null) {
