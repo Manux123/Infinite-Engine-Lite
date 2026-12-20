@@ -1,6 +1,5 @@
 package core;
 
-import core.config.CursorConfig;
 #if HSCRIPT_ALLOWED
 import modding.scripting.ImportsGlobals;
 import modding.scripting.ScriptsGlobals;
@@ -13,8 +12,6 @@ class ConfigMain extends flixel.FlxState {
 
 	public static var save:SaveData;
 	public static var controls:Controls;
-
-	public static var cursor:CursorConfig;
 
 	public function new() {
 		super();
@@ -39,14 +36,8 @@ class ConfigMain extends flixel.FlxState {
 		extension.androidtools.Permissions.requestPermissions(['android.permission.MANAGE_EXTERNAL_STORAGE']);
 		#end
 
-		#if V_SLICE_SUPPORT
-		modding.vslice.format.VSliceFormat.init();
-		#end
 		core.assets.Library.initPaths();
 		core.system.Memory.clearCache();
-		core.assets.Library.reloadMods();
-
-		modding.mods.ModData.ModConfig.init();
 
 		globalData.configGlobal();
 
@@ -63,9 +54,6 @@ class ConfigMain extends flixel.FlxState {
 		core.ui.FPSCounter.instance.updateVisibility();
 
 		#if DISCORD_ALLOWED
-		var discordId = (modding.mods.ModData.ModConfig.modData?.discord != null
-			&& modding.mods.ModData.ModConfig.modData.discord != "") ? modding.mods.ModData.ModConfig.modData.discord : "1534274562496270356";
-		core.api.DiscordAPI.initWithId(discordId);
 		core.api.DiscordAPI.instance.setPresence({
 			state: "In the Menu",
 			details: "Infinite Engine",
@@ -89,9 +77,6 @@ class ConfigMain extends flixel.FlxState {
 		if (core.ui.SoundTray.instance != null)
 			core.ui.SoundTray.instance.reload();
 
-		cursor = new CursorConfig();
-		cursor.loadCursor();
-
 		FlxG.plugins.drawOnTop = true;
 		FlxG.plugins.addPlugin(new core.ui.InfoHelpDebug());
 
@@ -106,7 +91,7 @@ class ConfigMain extends flixel.FlxState {
 				else
 					return modding.scripting.types.ScriptClass.load(mainState);
 			};
-			MusicBeatState.switchState(() -> new funkinIE.transitions.loading.FunkinPreloader(innerState));
+			MusicBeatState.switchState(innerState);
 		}
 		#end
 	}

@@ -45,7 +45,6 @@ typedef ObjectData = {
 	var ?frameScale:Array<Int>;
 
 	var ?bopAnims:Array<String>;
-	var ?danceEvery:Float;
 }
 
 // Data for anims

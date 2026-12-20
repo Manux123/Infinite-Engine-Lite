@@ -1,7 +1,6 @@
 package core.schema.data.song.ports;
 
 import core.schema.data.song.SongData;
-import modding.vslice.VSliceNoteStyles;
 
 class VSlicePorter implements FormatChartConverter {
 	public function new() {}
@@ -17,9 +16,9 @@ class VSlicePorter implements FormatChartConverter {
 		var player:String = raw._player ?? 'bf';
 		var opponent:String = raw._opponent ?? 'dad';
 		var girlfriend:String = raw._girlfriend ?? 'gf';
-		var noteSkin:Null<String> = VSliceNoteStyles.skinFor(raw._noteStyle);
-		var playerStrums = noteSkin != null ? VSliceNoteStyles.strumPosition(raw._noteStyle, true) : null;
-		var opponentStrums = noteSkin != null ? VSliceNoteStyles.strumPosition(raw._noteStyle, false) : null;
+		var noteSkin:Null<String> = raw._noteStyle ?? 'default';
+		var playerStrums:Array<Float> = [720.0, 0.0];
+		var opponentStrums:Array<Float> = [50.0, 0.0];
 
 		var diff:Null<String> = raw._diff;
 		var notesObj:Dynamic = raw.notes;
@@ -120,7 +119,7 @@ class VSlicePorter implements FormatChartConverter {
 						name: player,
 						role: 'player',
 						strums: {
-							position: playerStrums ?? [720, 0],
+							position: playerStrums,
 							noteSkin: noteSkin
 						}
 					},
@@ -129,7 +128,7 @@ class VSlicePorter implements FormatChartConverter {
 						name: opponent,
 						role: 'opponent',
 						strums: {
-							position: opponentStrums ?? [50, 0],
+							position: opponentStrums,
 							noteSkin: noteSkin
 						}
 					}

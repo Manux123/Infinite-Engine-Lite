@@ -55,8 +55,7 @@ class FPS extends openfl.display.FPS {
 		text = 'FPS: $currentFPS | GC: ${format(MemoryUtil.getGCMemory())}\n\nTask: $task';
 
 		if (core.ConfigMain.globalData?.developerMode == true) {
-			var mod = modding.mods.ModsRegistry;
-			text += '\n\nDeveloper Mode' + (mod.onMod ? ' - ' + mod.currentMod : '');
+			text += '\n\nDeveloper Mode';
 		}
 	}
 }

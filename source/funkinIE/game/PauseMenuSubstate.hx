@@ -6,9 +6,9 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
-import states.substates.BlurSubstate;
+import states.substates.MusicBeatSubstate;
 
-class PauseMenuSubstate extends BlurSubstate {
+class PauseMenuSubstate extends MusicBeatSubstate {
 	var bg:FlxSprite;
 
 	var text:FlxText;
@@ -40,7 +40,7 @@ class PauseMenuSubstate extends BlurSubstate {
 	var modeDifficultyChanging:Bool = false;
 
 	public function new() {
-		super(2.0);
+		super();
 	}
 
 	override public function create() {
@@ -180,11 +180,6 @@ class PauseMenuSubstate extends BlurSubstate {
 						close();
 					case "Restart Song":
 						resumeFunction();
-						var checkpoint = PlayState.instance.lastCheckpointBefore(RhythmCore.songPosition);
-						if (PlayState.instance != null) {
-							PlayState.startTime = checkpoint;
-							PlayState.instance.rewindSong();
-						}
 						close();
 					case "Change Difficulty":
 						modeDifficultyChanging = true;
@@ -194,8 +189,6 @@ class PauseMenuSubstate extends BlurSubstate {
 						}
 						options.push('Exit to Menu');
 						reloadMenuOptions();
-					case "Options":
-						openSubState(new funkinIE.menus.options.OptionsMenuSubstate([camSubStateBlur]));
 					case "Exit to Menu":
 						PlayStateConfig.blueBalled = 0;
 						#if HSCRIPT_ALLOWED
@@ -238,10 +231,6 @@ class PauseMenuSubstate extends BlurSubstate {
 		if (script.callCancellable("onExitMenuCancel", []))
 			return;
 		#end
-		if (!PlayStateConfig.isStoryMode)
-			MusicBeatState.switchState(() -> new funkinIE.menus.FreeplayState(), funkinIE.menus.FreeplayState.stickerPackFreeplay ?? 'default');
-		else
-			MusicBeatState.switchState(() -> new funkinIE.menus.StoryMenuState(), funkinIE.menus.StoryMenuState.stickerPackStory ?? 'default');
 	}
 
 	function resumeFunction() {

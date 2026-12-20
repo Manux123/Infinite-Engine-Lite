@@ -32,8 +32,4 @@ typedef SaveDataFields = {
 
 	// debug
 	var logInScreen:Null<Bool>;
-
-	// mods
-	var onMod:Null<Bool>;
-	var currentMod:Null<String>;
 }

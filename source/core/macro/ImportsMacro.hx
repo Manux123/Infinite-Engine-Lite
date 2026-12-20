@@ -37,8 +37,7 @@ class ImportsMacro {
 			'foxlite.texture',
 			'funkin.vis',
 			'modding.scripting.interfaces',
-			'funkinIE.game.objects',
-			'funkinIE.menus'
+			'funkinIE.game.objects'
 		])
 			Compiler.include(pack);
 	}

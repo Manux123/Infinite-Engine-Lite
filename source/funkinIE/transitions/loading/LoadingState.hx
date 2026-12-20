@@ -3,8 +3,6 @@ package funkinIE.transitions.loading;
 import core.schema.interfaces.HotReloading;
 import core.schema.data.song.SongConfig;
 import core.schema.data.game.objects.*;
-import funkinIE.menus.objects.FunkinLoadingCharacter;
-import core.schema.data.menus.loading.LoadingCharacterData;
 
 class LoadingState extends MusicBeatState {
 	public var onQueueCollect:Null<LoadingState->Void>;
@@ -33,12 +31,6 @@ class LoadingState extends MusicBeatState {
 	var nextAudio:Int = 0;
 	var destroyed:Bool = false;
 
-	var bar:Null<core.graphics.sprites.FunkinSprite> = null;
-	var micStand:Null<core.graphics.sprites.FunkinSprite> = null;
-	var character:Null<FunkinLoadingCharacter> = null;
-
-	var dataList:Array<LoadingCharacterData> = [];
-
 	var prebuiltState:Null<MusicBeatState> = null;
 
 	var prebuiltInterface:Null<HotReloading> = null;
@@ -48,10 +40,6 @@ class LoadingState extends MusicBeatState {
 		super();
 		this.onQueueCollect = onQueue;
 		this.onStateReady = onReady;
-
-		bar = new core.graphics.sprites.FunkinSprite(0, 0, true);
-		micStand = new core.graphics.sprites.FunkinSprite(0, 0, true);
-		character = new FunkinLoadingCharacter();
 	}
 
 	public static function forSong(songFolder:String, curDifficulty:Int = 0):LoadingState {
@@ -99,68 +87,8 @@ class LoadingState extends MusicBeatState {
 			return;
 		#end
 
-		loadCharacterData();
-		getCharacter();
-
-		micStand.loadGraphic(Paths.getPath('menus/loading/mic-stand', 'image'));
-		micStand.scale.set(0.24, 0.24);
-		micStand.updateHitbox();
-		micStand.x = FlxG.width - (micStand.width + 45);
-		micStand.y = FlxG.height - (micStand.height + 30);
-		add(micStand);
-
-		barTargetX = barStartX = micStand.x;
-
-		bar.alpha = 0.9;
-		bar.makeSolidColor(Std.int(micStand.width) + BAR_PAD, Std.int(micStand.height) + BAR_PAD, flixel.util.FlxColor.BLACK);
-		bar.setPosition(barTargetX, micStand.y);
-		add(bar);
-
 		#if HSCRIPT_ALLOWED
 		script.call("postCreate", []);
-		#end
-	}
-
-	final charNames:Array<String> = [];
-
-	function loadCharacterData():Void {
-		final folder = core.assets.Library.findLib('menus/loading/characters');
-		if (folder == null || !Paths.exists(folder) || !sys.FileSystem.isDirectory(folder))
-			return;
-
-		for (file in sys.FileSystem.readDirectory(folder)) {
-			final fullPath = '$folder/$file';
-			if (!sys.FileSystem.isDirectory(fullPath))
-				continue;
-			var data:LoadingCharacterData = FormatJson.readJson('$fullPath/$file.json');
-			if (data != null) {
-				dataList.push(data);
-				charNames.push(file);
-			}
-		}
-	}
-
-	public function getCharacter():Void {
-		#if HSCRIPT_ALLOWED
-		if (script.callCancellable("onGetCharacterCancel", []))
-			return;
-		#end
-
-		if (charNames.length == 0)
-			return;
-
-		var weights:Array<Float> = [];
-		for (data in dataList)
-			weights.push(data.weight);
-
-		var characterData:LoadingCharacterData = FlxG.random.getObject(dataList, weights);
-		var idx:Int = dataList.indexOf(characterData);
-		var characterId:String = charNames[idx];
-		character.loadCharacter(characterData, Paths.getPath('menus/loading/characters/$characterId/$characterId', 'animated'));
-		add(character);
-
-		#if HSCRIPT_ALLOWED
-		script.call("postGetCharacter", []);
 		#end
 	}
 
@@ -275,7 +203,7 @@ class LoadingState extends MusicBeatState {
 	}
 
 	function collectStageAssets(stageName:String) {
-		var stageData:Null<StageData> = modding.vslice.VSliceStages.readStage(Paths.getPath('game/stages/$stageName/$stageName', 'json'));
+		var stageData:Null<StageData> = StageData.StageDataConfig.parseStageData(stageName);
 		if (stageData == null || stageData.elements == null)
 			return;
 
@@ -293,7 +221,7 @@ class LoadingState extends MusicBeatState {
 	}
 
 	function collectCharAssets(charName:String) {
-		var charData:Null<CharacterData> = modding.vslice.VSliceCharacters.readCharacter(Paths.getPath('game/characters/$charName/$charName', 'json'));
+		var charData:Null<CharacterData> = CharacterData.CharacterDataConfig.parseCharacterData(charName);
 		if (charData == null || charData.render == null || charData.render.layers == null)
 			return;
 
@@ -363,13 +291,6 @@ class LoadingState extends MusicBeatState {
 	function onAssetLoaded() {
 		loading--;
 		loaded++;
-		if (!destroyed)
-			updateBar();
-	}
-
-	function updateBar() {
-		var progress:Float = flixel.math.FlxMath.bound(loaded / Math.max(1, total), 0, 1);
-		barTargetX = barStartX + bar.width * progress;
 	}
 
 	inline function isPrebuiltReady():Bool {
@@ -417,8 +338,6 @@ class LoadingState extends MusicBeatState {
 		if (assetsReady && isPrebuiltReady() && !done)
 			onAllLoaded();
 
-		bar.x = InfiniteUtil.smoothLerpPrecision(bar.x, barTargetX, elapsed, 0.2);
-
 		#if HSCRIPT_ALLOWED
 		if (script.hasScripts)
 			script.call("postUpdate", [elapsed]);
@@ -428,8 +347,6 @@ class LoadingState extends MusicBeatState {
 	override public function destroy() {
 		destroyed = true;
 		super.destroy();
-		character = null;
-		micStand = null;
 		prebuiltInterface = null;
 	}
 }

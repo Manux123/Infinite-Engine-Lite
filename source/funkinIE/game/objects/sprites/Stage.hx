@@ -50,10 +50,7 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 	#if HSCRIPT_ALLOWED
 	function initStageScript():Void {
 		stageScript = new ScriptHandler(this);
-		var scriptPath = Paths.getPath(haxe.io.Path.withoutExtension(modding.vslice.VSlicePaths.rel('stageScriptNew', ['id' => stage])),
-			'script') ?? Paths.getPath(haxe.io.Path.withoutExtension(modding.vslice.VSlicePaths.rel('stageScriptBase', ['id' => stage])), 'script');
-		if (scriptPath != null)
-			stageScript.load(scriptPath);
+		stageScript.load(Paths.getPath('game/stages/$stage/$stage', 'script'));
 		stageScript.executeAll();
 		stageScript.call('onCreate', []);
 	}
@@ -87,11 +84,7 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 						if (!charLayerAdded) {
 							add(charLayer);
 							charLayerAdded = true;
-							#if V_SLICE_SUPPORT
-							charLayerZ = element.zIndex ?? 0;
-							#end
-						} #if V_SLICE_SUPPORT else if ((element.zIndex ?? 0) > charLayerZ)
-							charLayerZ = element.zIndex ?? 0; #end
+						}
 						if (element.id != null)
 							charProps.set(element.id, element);
 					} else
@@ -101,97 +94,8 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 				#if HSCRIPT_ALLOWED
 				stageScript.call('postCreate', []);
 				#end
-
-				#if V_SLICE_SUPPORT
-				if (Lambda.exists(stageData.elements, e -> e.zIndex != null)) {
-					sortByZ();
-					runVSliceScript();
-				}
-				#end
 		}
 	}
-
-	#if V_SLICE_SUPPORT
-	var vsliceScript:funkin.play.stage.Stage = null;
-	var brokenHooks:Map<String, Bool> = new Map();
-
-	public var charLayerZ(default, null):Int = 0;
-
-	function runVSliceScript():Void {
-		try {
-			vsliceScript = modding.vslice.VSliceScripts.loadStageScript(this, stage);
-		} catch (e:Dynamic) {
-			Console.log('V-Slice: could not load the script of "$stage": $e', true);
-		}
-		if (vsliceScript == null)
-			return;
-
-		callVSlice('buildStage', null);
-		callVSlice('onCreate', {});
-		sortByZ();
-		modding.vslice.VSliceHooks.register(vsliceScript);
-	}
-
-	// V-Slice passes every character through the stage script -JloorDev
-	public function addVSliceCharacter(char:Character, type:String):Void {
-		if (vsliceScript == null || char == null)
-			return;
-		try {
-			vsliceScript.addCharacter(funkin.play.character.BaseCharacter.wrap(char), type);
-		} catch (err:Dynamic) {
-			Console.log('V-Slice: $stage.addCharacter failed: $err', true);
-		}
-	}
-
-	function callVSlice(hook:String, e:Dynamic):Void {
-		if (vsliceScript == null || brokenHooks.exists(hook))
-			return;
-		try {
-			if (hook == 'buildStage')
-				vsliceScript.buildStage();
-			else
-				Reflect.callMethod(vsliceScript, Reflect.field(vsliceScript, hook), [e]);
-		} catch (err:Dynamic) {
-			brokenHooks.set(hook, true);
-			Console.log('V-Slice: $stage.$hook failed, skipping it from now on: $err', true);
-		}
-	}
-
-	public function addScripted(obj:FlxBasic):Void
-		add(obj);
-
-	var extraChars:Map<FlxBasic, Character> = new Map();
-
-	public function addExtraCharacter(char:Character):Void {
-		var group = new FlxTypedGroup<FlxBasic>();
-		for (layer in char.layers)
-			group.add(layer);
-		group.add(char);
-		extraChars.set(group, char);
-		add(group);
-		sortByZ();
-	}
-
-	public function sortByZ():Void {
-		var order = [for (i in 0...members.length) members[i] => i];
-		var list = [for (m in members) if (m != null) m];
-		haxe.ds.ArraySort.sort(list, (a, b) -> {
-			var d = zOf(a) - zOf(b);
-			return d != 0 ? d : order.get(a) - order.get(b);
-		});
-		for (i in 0...list.length)
-			members[i] = list[i];
-	}
-
-	function zOf(obj:FlxBasic):Int {
-		if (obj == charLayer)
-			return charLayerZ;
-		if (extraChars.exists(obj))
-			return extraChars.get(obj).zIndex;
-		var z:Dynamic = Reflect.getProperty(obj, 'zIndex');
-		return z != null ? Std.int(z) : 0;
-	}
-	#end
 
 	public function getCharacterByRole(role:String):Null<Character> {
 		var ctrl = funkinIE.game.PlayState.instance?.chars;
@@ -220,30 +124,14 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 		}
 
 		if (props.position != null) {
-			#if V_SLICE_SUPPORT
-			if (modding.vslice.VSlice.isActive() && modding.mods.ModData.ModConfig.apiMods.startsWith('0.9.')) {
-				var x = props.position[0];
-				var y = props.position[1];
-				var body = Std.isOfType(char, Character) ? cast(char, Character).layers[0] : null;
-				if (props.anchorFeet == true && body != null) {
-					body.updateHitbox();
-					x -= body.width * 0.5;
-					y -= body.height;
-				}
-				char.setPosition(x, y);
-			} else {
-			#end
-				var x = props.position[0];
-				var y = props.position[1];
-				var body = Std.isOfType(char, Character) ? cast(char, Character).layers[0] : null;
-				if (props.anchorFeet == true && body != null) {
-					x -= body.width * 0.5;
-					y -= body.height;
-				}
-				char.setPosition(char.x + x, char.y + y);
-			#if V_SLICE_SUPPORT
+			var x = props.position[0];
+			var y = props.position[1];
+			var body = Std.isOfType(char, Character) ? cast(char, Character).layers[0] : null;
+			if (props.anchorFeet == true && body != null) {
+				x -= body.width * 0.5;
+				y -= body.height;
 			}
-			#end
+			char.setPosition(char.x + x, char.y + y);
 		}
 
 		if (props.alpha != null && Std.isOfType(char, Character))
@@ -256,14 +144,7 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 		switch (type) {
 			case 'animated' | 'sprite':
 				var sprite:FunkinSprite;
-				if (element.zIndex != null) {
-					var prop = new funkin.play.stage.StageProp(0, 0);
-					prop.zIndex = element.zIndex;
-					prop.danceEvery = element.props?.danceEvery ?? 0;
-					prop.bopAnims = element.props?.bopAnims;
-					sprite = prop;
-				} else
-					sprite = new FunkinSprite();
+				sprite = new FunkinSprite();
 				sprite.loadProps(element.props, 'game/stages');
 				elements.push(sprite);
 				add(sprite);
@@ -289,11 +170,6 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 					objectMap.set(element.props.name, sprite);
 			case 'graphic' | 'solid':
 				var sprite:FunkinSprite = new FunkinSprite();
-				if (element.zIndex != null) {
-					var prop = new funkin.play.stage.StageProp(0, 0);
-					prop.zIndex = element.zIndex;
-					sprite = prop;
-				}
 				sprite.loadSolidGraphic(element.props);
 				elements.push(sprite);
 				add(sprite);
@@ -322,12 +198,7 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 
 	override public function update(elapsed:Float):Void {
 		super.update(elapsed);
-		#if V_SLICE_SUPPORT
-		if (vsliceScript != null) {
-			modding.vslice.VSliceHooks.call(vsliceScript, 'update', elapsed);
-			modding.vslice.VSliceHooks.call(vsliceScript, 'onUpdate', modding.vslice.VSliceHooks.event('UPDATE', {elapsed: elapsed}));
-		}
-		#end
+
 		#if HSCRIPT_ALLOWED
 		if (stageScript.hasScripts)
 			stageScript.call('onUpdate', [elapsed]);
@@ -335,18 +206,8 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 	}
 
 	public function onBeatHit(beat:Float):Void {
-		for (el in elements) {
-			if (Std.isOfType(el, funkin.play.stage.StageProp))
-				cast(el, funkin.play.stage.StageProp).beatDance(beat);
-		}
-		for (char in extraChars)
-			if (char.danceEvery <= 0 || beat % char.danceEvery == 0)
-				char.dance();
 		#if HSCRIPT_ALLOWED
 		stageScript.call('onBeatHit', [beat]);
-		#end
-		#if V_SLICE_SUPPORT
-		modding.vslice.VSliceHooks.call(vsliceScript, 'onBeatHit', modding.vslice.VSliceHooks.event('BEAT_HIT', {beat: beat}));
 		#end
 	}
 
@@ -354,21 +215,9 @@ class Stage extends FlxTypedGroup<FlxBasic> {
 		#if HSCRIPT_ALLOWED
 		stageScript.call('onStepHit', [step]);
 		#end
-		#if V_SLICE_SUPPORT
-		modding.vslice.VSliceHooks.call(vsliceScript, 'onStepHit', modding.vslice.VSliceHooks.event('STEP_HIT', {step: step}));
-		#end
 	}
 
 	override public function destroy() {
-		#if V_SLICE_SUPPORT
-		modding.vslice.VSliceHooks.unregister(vsliceScript);
-		callVSlice('onDestroy', {});
-		if (vsliceScript != null && funkin.play.PlayState.instance?.currentStage == vsliceScript)
-			funkin.play.PlayState.instance.currentStage = null;
-		vsliceScript = null;
-		brokenHooks = null;
-		extraChars = null;
-		#end
 		#if HSCRIPT_ALLOWED
 		stageScript.call('onDestroy', []);
 		stageScript.destroy();

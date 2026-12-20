@@ -153,7 +153,6 @@ class EventManager {
 				}
 			]
 		},
-		{name: 'Checkpoint', fields: [{key: 'label', kind: 'text', def: 'Checkpoint'}]},
 		{
 			name: 'Subtitle',
 			fields: [
@@ -198,31 +197,21 @@ class EventManager {
 
 	// built-in events plus the ones the current mod brings -JloorDev
 	public static function allSchemas():Array<EventSchema> {
-		var mod = modding.mods.ModsRegistry.onMod ? modding.mods.ModsRegistry.currentMod : '';
-		if (extraCache == null || extraCache.mod != mod) {
+		if (extraCache == null || extraCache.mod != 'base') {
 			var extra:Array<EventSchema> = [];
 			var taken = [for (t in schemas) t.name];
-			#if V_SLICE_SUPPORT
-			for (t in modding.vslice.VSliceScripts.eventSchemas())
-				if (!taken.contains(t.name)) {
-					taken.push(t.name);
-					extra.push(t);
-				}
-			#end
-			var dirs = ['${core.assets.Library.baseFolder}/game/events'];
-			if (mod != '')
-				dirs.push('${core.assets.Library.modsFolder}/$mod/game/events');
-			for (dir in dirs)
-				if (Paths.exists(dir) && sys.FileSystem.isDirectory(dir))
-					for (file in sys.FileSystem.readDirectory(dir)) {
-						var name = haxe.io.Path.withoutExtension(file);
-						var ext = haxe.io.Path.extension(file);
-						if ((ext == 'hx' || ext == 'lua') && !taken.contains(name)) {
-							taken.push(name);
-							extra.push({name: name, fields: []});
-						}
+
+			var dir = '${core.assets.Library.baseFolder}/game/events';
+			if (Paths.exists(dir) && sys.FileSystem.isDirectory(dir))
+				for (file in sys.FileSystem.readDirectory(dir)) {
+					var name = haxe.io.Path.withoutExtension(file);
+					var ext = haxe.io.Path.extension(file);
+					if ((ext == 'hx' || ext == 'lua') && !taken.contains(name)) {
+						taken.push(name);
+						extra.push({name: name, fields: []});
 					}
-			extraCache = {mod: mod, list: extra};
+				}
+			extraCache = {mod: 'base', list: extra};
 		}
 		return schemas.concat(extraCache.list);
 	}
@@ -408,9 +397,7 @@ class EventManager {
 				var secs:Float = event.arguments.seconds ?? 0.0;
 				PlayState.instance.subtitleManager?.say(line, secs);
 		}
-		#if V_SLICE_SUPPORT
-		modding.vslice.VSliceHooks.songEvent(event);
-		#end
+
 		#if HSCRIPT_ALLOWED
 		var handler = eventScripts.get(event.name);
 		if (handler != null)

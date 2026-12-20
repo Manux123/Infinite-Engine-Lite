@@ -1,8 +1,6 @@
 package core.schema.data.song;
 
 import core.assets.Library;
-import modding.vslice.format.VSliceFormat;
-import modding.vslice.VSliceUtil;
 
 class SongConfig {
 	public var songData:SongData;
@@ -48,15 +46,11 @@ class SongConfig {
 			var raw:Dynamic = FormatJson.readJson(Paths.getPath(baseFile, 'json'));
 			var meta:Dynamic = null;
 
-			if (raw == null && VSliceUtil.active() != null) {
-				raw = VSliceUtil.active().chart(songFolder);
-				meta = VSliceUtil.active().metadata(songFolder);
-			}
 			if (raw == null)
 				return;
 
 			if (meta == null)
-				meta = VSliceUtil.baseMetadata(songFolder, diff);
+				meta = tryLoadVSliceMeta(songFolder, diff);
 
 			var converted = ChartPorter.tryConvert(raw, diff, meta);
 			songData = converted ?? cast raw;
@@ -100,6 +94,20 @@ class SongConfig {
 		}
 	}
 
+	private function tryLoadVSliceMeta(songFolder:String, diff:String):Dynamic {
+		var diffMeta:String = (diff != 'easy' && diff != 'normal' && diff != 'hard') ? '-$diff' : '';
+		var path = Paths.getPath('songs/$songFolder/$songFolder-metadata$diffMeta',
+			'json') ?? Paths.getPath('game/songs/$songFolder/$songFolder-metadata$diffMeta', 'json');
+		if (path != null && Paths.exists(path)) {
+			var meta:Dynamic = FormatJson.readJson(path);
+			if (meta != null) {
+				Console.log('SongData: V-Slice metadata loaded from $path');
+				return meta;
+			}
+		}
+		return null;
+	}
+
 	public static function getSongName(songFolder:String):String {
 		var metaPath = Library.findLib('game/songs/$songFolder/meta.json');
 		if (metaPath != null) {
@@ -108,12 +116,6 @@ class SongConfig {
 				return file.displayName;
 			if (file?.song != null)
 				return file.song;
-		}
-
-		if (VSliceUtil.active() != null) {
-			var meta:Dynamic = VSliceUtil.active().metadata(songFolder);
-			if (meta?.songName != null)
-				return meta.songName;
 		}
 
 		var chartsPath = Library.findLib('game/songs/$songFolder/charts');

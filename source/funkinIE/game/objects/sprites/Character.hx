@@ -1,9 +1,6 @@
 package funkinIE.game.objects.sprites;
 
 import flixel.math.FlxPoint;
-#if V_SLICE_SUPPORT
-import modding.vslice.VSliceHooks;
-#end
 import core.graphics.sprites.FunkinSprite;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import core.schema.data.game.objects.CharacterData;
@@ -89,9 +86,6 @@ class Character extends modding.scripting.types.sprites.ScriptedSpriteGroup {
 		}
 
 		applyPlayerFlip();
-		#if V_SLICE_SUPPORT
-		attachVSlice();
-		#end
 
 		// without a firstAnim the atlas shows its bare frame until the first dance -JloorDev
 		if (layers.length > 0 && (layers[0].currentAnim == null || layers[0].currentAnim == '')) {
@@ -136,20 +130,6 @@ class Character extends modding.scripting.types.sprites.ScriptedSpriteGroup {
 					dance();
 			}
 		}
-
-		#if V_SLICE_SUPPORT
-		if (vslice != null && layers.length > 0) {
-			var cur = layers[0].currentAnim;
-			if (cur != vsliceAnim) {
-				vsliceAnim = cur;
-				vsliceFinished = false;
-			}
-			var finished = cur != null && cur != '' && layers[0].isFinished(cur);
-			if (finished && !vsliceFinished)
-				VSliceHooks.call(vslice, 'onAnimationFinished', cur);
-			vsliceFinished = finished;
-		}
-		#end
 
 		if ((isSing || isMiss) && !isSpecial) {
 			singCountTime += elapsed;
@@ -241,17 +221,7 @@ class Character extends modding.scripting.types.sprites.ScriptedSpriteGroup {
 			specialAnimName = null;
 		}
 
-		#if V_SLICE_SUPPORT
-		if (vslice != null && !vsliceBroken.exists('playAnimation')) {
-			vsliceAnim = '';
-			try {
-				vslice.playAnimation(name, force);
-			} catch (e:Dynamic) {
-				vsliceFailed('playAnimation', e);
-				playAnimRaw(name, force);
-			}
-		} else #end
-			playAnimRaw(name, force);
+		playAnimRaw(name, force);
 
 		if (special) {
 			isSpecial = true;
@@ -315,17 +285,6 @@ class Character extends modding.scripting.types.sprites.ScriptedSpriteGroup {
 			return;
 		#end
 
-		#if V_SLICE_SUPPORT
-		if (vslice != null && !vsliceBroken.exists('dance')) {
-			try {
-				vslice.dance(false);
-				return;
-			} catch (e:Dynamic) {
-				vsliceFailed('dance', e);
-			}
-		}
-		#end
-
 		for (layer in characterData.render.layers) {
 			if (layer.bopAnims != null) {
 				if (existsAnim(layer.bopAnims[0])) {
@@ -352,64 +311,10 @@ class Character extends modding.scripting.types.sprites.ScriptedSpriteGroup {
 	}
 
 	override public function destroy() {
-		#if V_SLICE_SUPPORT
-		detachVSlice();
-		#end
 		for (layer in layers)
 			layer.destroy();
 		layers = [];
 		layerMap = null;
 		super.destroy();
 	};
-
-	// V-Slice Support
-	public var zIndex:Int = 0;
-	public var danceEvery:Float = 1;
-	public var characterId(get, never):String;
-	public var cameraFocusPoint(get, never):FlxPoint;
-
-	function get_characterId():String
-		return curCharacter;
-
-	function get_cameraFocusPoint():FlxPoint {
-		var p = getCamPosition();
-		return FlxPoint.weak(p.x, p.y);
-	}
-
-	public function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
-		playAnim(name, restart);
-
-	#if V_SLICE_SUPPORT
-	public var vslice:funkin.play.character.BaseCharacter = null;
-
-	var vsliceAnim:String = '';
-	var vsliceBroken:Map<String, Bool> = new Map();
-
-	function vsliceFailed(method:String, e:Dynamic):Void {
-		vsliceBroken.set(method, true);
-		Console.log('V-Slice: $curCharacter.$method failed, using the engine one from now on: $e', true);
-	}
-
-	var vsliceFinished:Bool = false;
-
-	function attachVSlice():Void {
-		detachVSlice();
-		if (editorMode || !modding.vslice.VSlice.isActive() || !Std.isOfType(FlxG.state, funkinIE.game.PlayState))
-			return;
-		vslice = modding.vslice.VSliceScripts.attachCharacter(this);
-		VSliceHooks.register(vslice);
-		VSliceHooks.call(vslice, 'onCreate', VSliceHooks.event('CREATE'));
-	}
-
-	function detachVSlice():Void {
-		if (vslice == null)
-			return;
-		VSliceHooks.call(vslice, 'onDestroy', VSliceHooks.event('DESTROY'));
-		VSliceHooks.unregister(vslice);
-		vslice.host = null;
-		vslice = null;
-	}
-	#end
-
-	//
 }

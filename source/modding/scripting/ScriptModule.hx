@@ -7,7 +7,6 @@ import core.assets.Library;
 #if hxscript_cppia
 import hxscript.compile.Compiler;
 #end
-import modding.mods.ModsRegistry;
 import modding.scripting.interp.ScriptEnvironment;
 
 class ScriptModule {
@@ -96,12 +95,6 @@ class ScriptModule {
 	static function derivePackage(filePath:String):Array<String> {
 		final base = Library.baseFolder + '/';
 		var rel = filePath.startsWith(base) ? filePath.substr(base.length) : filePath;
-
-		if (ModsRegistry.currentMod != null) {
-			final modBase = Library.modsFolder + '/' + ModsRegistry.currentMod + '/';
-			if (filePath.startsWith(modBase))
-				rel = filePath.substr(modBase.length);
-		}
 
 		final parts = Path.withoutExtension(rel).split('/');
 		parts.pop();

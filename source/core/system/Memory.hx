@@ -172,62 +172,6 @@ class Memory {
 		return graphic;
 	}
 
-	@:access(core.assets.Library)
-	public static function clearModCache(force:Bool = false):Void {
-		var pathsToRemove = [
-			for (k => v in pathCache)
-				if (v == null || v.startsWith(Library.modsFolder) #if V_SLICE_SUPPORT || modding.vslice.VSliceUtil.ownsPath(v, Library.baseFolder) #end) k
-		];
-		for (trash in pathsToRemove)
-			pathCache.remove(trash);
-
-		var assetsToRemove = [
-			for (k in cache.keys())
-				if (k.startsWith(Library.modsFolder) && (force || !kept.exists(k))) k
-		];
-		for (trashes in assetsToRemove) {
-			var asset = cache.get(trashes);
-			if (asset is FlxFramesCollection) {
-				@:nullSafety(Off)
-				var fc = cast(asset, FlxFramesCollection);
-				fc.parent?.bitmap?.dispose();
-				if (fc.parent != null)
-					FlxG.bitmap.remove(fc.parent);
-				fc.destroy();
-			} else if (asset is FlxGraphic) {
-				@:nullSafety(Off)
-				var graphic = cast(asset, FlxGraphic);
-				graphic.bitmap?.dispose();
-				FlxG.bitmap.remove(graphic);
-				graphic.destroy();
-			}
-			cache.remove(trashes);
-			kept.remove(trashes);
-		}
-		for (k in [
-			for (k in graphicCache.keys())
-				if (k.startsWith(Library.modsFolder) && (force || !kept.exists(k))) k
-		]) {
-			var g = graphicCache.get(k);
-			graphicCache.remove(k);
-			kept.remove(k);
-			@:nullSafety(Off)
-			if (g != null) {
-				g.bitmap?.dispose();
-				FlxG.bitmap.remove(g);
-				g.destroy();
-			}
-		}
-		soundSizes.clear();
-		persistentPathCache.clear();
-
-		@:nullSafety(Off) funkinIE.menus.StoryMenuState.weeksCache = null;
-		funkinIE.menus.FreeplayState.curSelected = 0;
-		funkinIE.menus.FreeplayState.curDiff = 0;
-
-		clearSoundCache(force);
-	}
-
 	public static function cacheAutoAsync(fileName:String, onComplete:Dynamic->Void, keepAlive:Bool = false):Void {
 		hookPump();
 		var imagePath = Paths.getPath(fileName, 'image');

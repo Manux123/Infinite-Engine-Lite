@@ -118,17 +118,6 @@ class CameraController {
 
 	public function lerpZoom(elapsed:Float):Void {
 		var lerpVal:Float = FlxMath.bound(elapsed * 3.125, 0, 1);
-		// V-Slice zoom follows its tweens exactly, only the bop decays -JloorDev
-		#if V_SLICE_SUPPORT
-		if (modding.vslice.VSlice.isActive()) {
-			gameBop = FlxMath.lerp(gameBop, 0, lerpVal);
-			hudBop = FlxMath.lerp(hudBop, 0, lerpVal);
-			camGame.zoom = defaultZoom + gameBop;
-			if (camHUD != null)
-				camHUD.zoom = defaultHUDZoom + hudBop;
-			return;
-		}
-		#end
 		camGame.zoom = FlxMath.lerp(camGame.zoom, defaultZoom, lerpVal);
 		if (camHUD != null)
 			camHUD.zoom = FlxMath.lerp(camHUD.zoom, defaultHUDZoom, lerpVal);
@@ -140,17 +129,8 @@ class CameraController {
 		if (camGame.zoom >= 1.35)
 			return;
 
-		#if V_SLICE_SUPPORT
-		if (modding.vslice.VSlice.isActive()) {
-			gameBop += 0.015 * bopIntensity;
-			hudBop += 0.03 * bopIntensity;
-		} else {
-		#end
-			camGame.zoom += 0.015 * bopIntensity;
-			camHUD.zoom += 0.03 * bopIntensity;
-		#if V_SLICE_SUPPORT
-		}
-		#end
+		camGame.zoom += 0.015 * bopIntensity;
+		camHUD.zoom += 0.03 * bopIntensity;
 	}
 
 	public function zoomTo(target:Float, duration:Float, ?ease:flixel.tweens.FlxEase.EaseFunction):Void {

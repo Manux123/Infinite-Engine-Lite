@@ -1,10 +1,6 @@
 package core.schema.data.game.objects;
 
 import core.assets.Library;
-#if V_SLICE_SUPPORT
-import modding.vslice.format.VSliceFormat;
-import modding.vslice.VSliceUtil;
-#end
 import core.schema.data.extensions.SpriteData;
 
 typedef CharacterData = {
@@ -60,14 +56,11 @@ class CharacterDataConfig {
 	 * @return The character data, or a valid fallback if validation failed.
 	 */
 	public static function parseCharacterData(charId:String):Null<CharacterData> {
-		final basePath = 'game/characters/$charId/$charId';
-		final libPath = Library.findLib('$basePath.json');
-		final path = (libPath != null && Paths.exists(libPath)) ? basePath : 'data/characters/$charId';
-
-		var charData:Null<CharacterData> = VSliceUtil.readCharacter(Paths.getPath(path, JSON));
+		final path = 'game/characters/$charId/$charId';
+		var charData:Null<CharacterData> = FormatJson.readJson(Paths.getPath(path, JSON));
 
 		if (charData == null || charData.render == null || charData.gameplay == null)
-			charData = VSliceUtil.readCharacter(Paths.getPath('game/characters/infinite/infinite', JSON));
+			charData = FormatJson.readJson(Paths.getPath('game/characters/infinite/infinite', JSON));
 
 		return charData ?? FormatJson.getCharDataPlaceholder();
 	}

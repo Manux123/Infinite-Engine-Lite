@@ -17,7 +17,6 @@ class Icon extends modding.scripting.types.sprites.ScriptedSprite {
 	public var targetScaleX:Float = 1;
 	public var targetScaleY:Float = 1;
 	public var stepTempo:Float = 2;
-	public var zIndex:Int = 0;
 
 	public var isPlayer:Bool = false;
 	public var losingThreshold:Float = 0.4;
@@ -161,10 +160,10 @@ class Icon extends modding.scripting.types.sprites.ScriptedSprite {
 		y = targetY;
 	}
 
-	public function onBeatHit(beat:Float, ?danceEveryOverride:Null<Float>, ?beatDuration:Float):Void {
+	public function onBeatHit(beat:Float, ?beatDuration:Float):Void {
 		if (!bumpInBeats)
 			return;
-		var every = danceEveryOverride != null ? Math.max(1, danceEveryOverride) : stepTempo;
+		var every = stepTempo;
 		if (Math.floor(beat % every) == 0) {
 			var duration = beatDuration != null ? Math.min(0.35, beatDuration * 0.5) : 0.25;
 			bump(1.2, duration);

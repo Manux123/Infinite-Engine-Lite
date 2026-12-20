@@ -23,7 +23,6 @@ class ImportsGlobals {
 		'core.schema.data.engine.GlobalData.GlobalConfig',
 		'funkinIE.game.objects.Bar',
 		'funkinIE.game.PlayState',
-		'funkinIE.menus.objects.Alphabet',
 		'funkinIE.game.objects.sprites.Character',
 		'funkinIE.game.objects.sprites.Stage',
 		'core.assets.Paths',
@@ -108,20 +107,17 @@ class ImportsGlobals {
 		set("FunkinSprite", core.graphics.sprites.FunkinSprite);
 		set("Controls", Controls);
 		set("MusicBeatState", states.MusicBeatState);
-		set("StoryMenuState", funkinIE.menus.StoryMenuState);
 		set("SaveData", SaveData);
 		set("MasterAudio", core.audio.MasterAudio);
 		set("ScriptState", modding.scripting.interfaces.ScriptState);
 		set("ScriptSubstate", modding.scripting.interfaces.ScriptSubstate);
 		set("Console", Console);
-		set("Alphabet", funkinIE.menus.objects.Alphabet);
 		// Cutscenes
 		set("VideoState", funkinIE.cutscenes.VideoState);
 		// Render
 		set("CustomShader", core.graphics.shaders.CustomShader);
 		// Config global
 		set("globalConfig", core.ConfigMain.globalData);
-		set("modData", modding.mods.ModData.ModConfig.modData);
 
 		// Modifiers
 		set("XModifier", XModifier);

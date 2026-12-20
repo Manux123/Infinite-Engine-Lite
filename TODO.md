@@ -10,24 +10,14 @@
     - [x] Chart Format
     - [x] HUD
 
-- [X] Menus
-    - [X] TitleState
-    - [X] StoryMenuState
-    - [X] FreeplayState
-    - [X] MainMenuState
-    - [X] OptionsState
-    - [X] ModsState
-    - [X] Result Screen
-
 - [x] Sub-Menus
     - [x] PauseMenuSubState
     - [X] GameOverSubState
     - [X] FadeTransition
 
-- [ ] Cutscenes
+- [X] Cutscenes
     - [X] Video Sprites
     - [X] Video Cutscenes
-    - [ ] Dialogues
 
 - [X] Options Menu
     - [X] Gameplay Section
@@ -50,24 +40,13 @@
 
 - [x] Scripting
     - [x] HScript (CPPIA)
-    - [ ] Lua
     - [x] ScriptState
     - [x] ScriptSubstate
     - [X] ScriptClass - load states or substates into scripts
 
-- [ ] Modding
-    - [x] Mods
+- [X] Modding
     - [x] Imports
-    - [ ] Additional Libraries
-
-- [ ] Editors
-    - [x] GameplayEditor
-    - [x] CharacterEditor WIP
-    - [ ] StageEditor
-    - [ ] Idk Editor
-
-- [ ] Compatibility
-    - [x] V-Slice WIP
+    - [X] Additional Libraries
 
 - [x] Config
     - [x] Global

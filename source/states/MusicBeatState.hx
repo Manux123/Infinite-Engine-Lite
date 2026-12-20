@@ -9,7 +9,6 @@ import funkinIE.transitions.Transition;
 import core.ui.InfoHelpDebug;
 
 class MusicBeatState extends State {
-	public static var nextStickerPack:String = null;
 	public static var skipNextTransIn:Bool = false;
 	public static var skipNextTransOut:Bool = false;
 
@@ -92,14 +91,6 @@ class MusicBeatState extends State {
 		var built = state();
 		var isGlobalSkip = core.ConfigMain.globalData != null && core.ConfigMain.globalData.skipTrans == true;
 		var skipOut = skipNextTransOut || isGlobalSkip;
-
-		if (packName != null && packName.length > 0) {
-			nextStickerPack = packName;
-			funkinIE.transitions.StickerTransition.instance().show(packName, function() {
-				FlxG.switchState(() -> built);
-			});
-			return;
-		}
 
 		if (skipOut) {
 			skipNextTransOut = false;

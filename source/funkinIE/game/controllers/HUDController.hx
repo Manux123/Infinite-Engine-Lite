@@ -155,10 +155,9 @@ class HUDController extends flixel.group.FlxSpriteContainer {
 		if (iconP1 == null && iconP2 == null)
 			return;
 		var gf = PlayState.instance?.chars?.gf;
-		var danceEvery = gf != null ? gf.danceEvery : null;
 		for (icon in [iconP1, iconP2]) {
 			if (icon != null)
-				icon.onBeatHit(beat, danceEvery);
+				icon.onBeatHit(beat);
 		}
 	}
 

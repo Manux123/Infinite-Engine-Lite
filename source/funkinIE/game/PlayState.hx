@@ -18,9 +18,6 @@ import core.schema.data.song.SongConfig;
 import funkinIE.game.controllers.events.EventManager;
 import funkinIE.game.objects.Countdown;
 // modding
-#if V_SLICE_SUPPORT
-import modding.vslice.VSliceHooks;
-#end
 import modding.scripting.external.ExtensionSong;
 import flixel.tweens.FlxTween;
 
@@ -113,7 +110,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 				camSubtitles = new Camera();
 				camSubtitles.bgColor.alpha = 0;
 				cameraController = new CameraController(camGame, camHUD);
-				titleGameplay();
 				setDiscordPresence();
 			case 2:
 				subtitleManager = new funkinIE.game.objects.Subtitle();
@@ -146,11 +142,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		PlayStateConfig.isPlaying = true;
 
-		#if V_SLICE_SUPPORT
-		VSliceHooks.reset();
-		funkin.play.PlayState.instance = modding.vslice.VSlice.isActive() ? new funkin.play.PlayState(null, songFolder) : null;
-		#end
-
 		if (prebuilt)
 			finishPrebuilt();
 		else {
@@ -169,12 +160,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		addCameras();
 
 		add(songAudio);
-
-		if (SONG?.songData?.gameplay?.events != null) {
-			for (e in SONG.songData.gameplay.events)
-				if (e.name == 'Checkpoint')
-					startTime = e.time;
-		}
 
 		loadSong();
 		buildStageAndChars();
@@ -196,10 +181,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		buildStrumsAndNotes();
 
 		// V-Slice modules set themselves up here, once the strumlines exist -JloorDev
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onSongLoaded', VSliceHooks.event('SONG_LOADED', {id: songFolder, events: funkin.play.PlayState.instance?.songEvents ?? []}));
-		VSliceHooks.dispatch('onStateChangeEnd', VSliceHooks.event('STATE_CHANGE_END', {targetState: funkin.play.PlayState.instance}));
-		#end
 		if (!cutscene.tryPlay(songFolder, 'intro', () -> startCountdown()))
 			startCountdown();
 
@@ -218,9 +199,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		});
 		#end
 	}
-
-	inline function titleGameplay()
-		lime.app.Application.current.window.title = modding.mods.ModData.ModConfig.title + " - Song: " + curSong;
 
 	public function addCameras() {
 		if (camGame != null)
@@ -261,69 +239,18 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 			chars.loadCharacter(data.id, data.name, data.role, stage.charLayer, script);
 			var char = cast(chars.get(data.id), Character);
 			applyStageProps(char, data.id);
-			#if V_SLICE_SUPPORT
-			stage.addVSliceCharacter(char, vsliceCharType(data.role));
-			#end
 		}
 
 		var opponentData = Lambda.find(SONG.chars, c -> CharacterController.namesOpponent.contains(c.role)) ?? (SONG.chars.length > 0 ? SONG.chars[0] : null);
-		// V-Slice starts the camera on the opponent -JloorDev
-		#if V_SLICE_SUPPORT
-		if (modding.vslice.VSlice.isActive() && opponentData != null) {
-			var opponent = cast(chars.get(opponentData.id), Character);
-			// its layers only get placed on update -JloorDev
-			opponent.update(0);
-			var start = opponent.getCamPosition();
-			cameraController.snapCameraTo(start.x, start.y);
-		}
-		#end
 		if (!cameraController.existsCamEvents) {
 			if (opponentData != null)
 				cameraController.char = cast(chars.get(opponentData.id), Character);
 		}
 
-		#if V_SLICE_SUPPORT
-		loadVSliceSong();
-		#end
-
 		#if HSCRIPT_ALLOWED
 		script.call("postBuildStage", []);
 		#end
 	}
-
-	#if V_SLICE_SUPPORT
-	static function vsliceCharType(role:String):String {
-		if (CharacterController.namesPlayer.contains(role))
-			return 'bf';
-		if (CharacterController.namesOpponent.contains(role))
-			return 'dad';
-		return CharacterController.namesGf.contains(role) ? 'gf' : 'other';
-	}
-
-	function loadVSliceSong():Void {
-		if (funkin.play.PlayState.instance == null)
-			return;
-		// in V-Slice a stage without a script is still currentStage, scripts reach props and characters through it -JloorDev
-		if (funkin.play.PlayState.instance.currentStage == null) {
-			var plain = new funkin.play.stage.Stage(SONG.stage);
-			plain.host = stage;
-			funkin.play.PlayState.instance.currentStage = plain;
-		}
-
-		VSliceHooks.modEvents = modding.vslice.VSliceScripts.loadEvents();
-		funkin.modding.module.ModuleHandler.modules = modding.vslice.VSliceScripts.loadModules();
-		for (module in funkin.modding.module.ModuleHandler.modules) {
-			VSliceHooks.register(module);
-			VSliceHooks.call(module, 'onCreate', VSliceHooks.event('CREATE'));
-		}
-		var song = modding.vslice.VSliceScripts.loadSongScript(songFolder);
-		if (song == null)
-			return;
-		funkin.play.PlayState.instance.currentSongScript = song;
-		VSliceHooks.register(song);
-		VSliceHooks.call(song, 'onCreate', VSliceHooks.event('CREATE'));
-	}
-	#end
 
 	// reapply stage pos + camPos, Change Character resets them -JloorDev
 	public function applyStageProps(char:Character, id:String):Void {
@@ -377,7 +304,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 			hasEvents = SONG.songData.gameplay?.events != null;
 			if (hasEvents && events != null) {
 				events.loadEvents(SONG.songData.gameplay.events);
-				#if V_SLICE_SUPPORT if (!modding.vslice.VSlice.isActive()) #end
 				events.updateEvents(0);
 				if (startTime > 0) {
 					events.applyEventsBefore(startTime);
@@ -385,14 +311,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 				}
 			}
 		}
-	}
-
-	public function lastCheckpointBefore(pos:Float):Float {
-		var t:Float = 0;
-		for (e in SONG.songData.gameplay?.events ?? [])
-			if (e.name == 'Checkpoint' && e.time < pos)
-				t = e.time;
-		return t;
 	}
 
 	// Code Song
@@ -408,45 +326,8 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 			songAudio.setTime(startTime);
 	}
 
-	#if V_SLICE_SUPPORT
-	var vsliceCountdownHeld:Bool = false;
-	var skipVSliceCountdown:Bool = false;
-	var vsliceHeldTime:Float = 0;
-	var vsliceHeldFailures:Int = 0;
-
-	var resumingAfterIntro:Bool = false;
-
-	public function resumeVSliceCountdown(force:Bool = false):Void {
-		if (!vsliceCountdownHeld)
-			return;
-		vsliceCountdownHeld = false;
-		resumingAfterIntro = true;
-		startCountdown(force);
-		resumingAfterIntro = false;
-	}
-	#end
-
-	public function startCountdown(#if V_SLICE_SUPPORT skipVSlice:Bool = false #end) {
+	public function startCountdown() {
 		isRewind = false;
-		#if V_SLICE_SUPPORT
-		var countdownEvent = VSliceHooks.event('COUNTDOWN_START');
-		if (!skipVSlice)
-			VSliceHooks.dispatch('onCountdownStart', countdownEvent);
-		if (countdownEvent.eventCanceled == true && funkin.play.PlayState.instance?.isInCountdown == true) {
-			countdownEvent.eventCanceled = false;
-			skipVSliceCountdown = true;
-		}
-		if (countdownEvent.eventCanceled == true) {
-			// hold the song before the countdown while the intro plays -JloorDev
-			RhythmCore.songPosition = -(60 / SONG.bpmSong) * 1000 * 5;
-			vsliceCountdownHeld = true;
-			vsliceHeldTime = 0;
-			vsliceHeldFailures = VSliceHooks.failures;
-			return;
-		}
-		if (funkin.play.PlayState.instance != null)
-			funkin.play.PlayState.instance.isInCountdown = true;
-		#end
 		#if HSCRIPT_ALLOWED
 		script.call("onCountdown", []);
 		#end
@@ -455,15 +336,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		var crochet:Float = (60 / SONG.bpmSong) * 1000;
 		RhythmCore.songPosition = startTime > 0 ? startTime : -crochet * 4;
 		tracker.syncTo();
-		#if V_SLICE_SUPPORT
-		if (modding.vslice.VSlice.isActive()) {
-			// same as above, the camera events need the characters in place -JloorDev
-			for (data in SONG.chars)
-				cast(chars.get(data.id), Character)?.update(0);
-			// after an intro, ease into the start camera over the countdown -JloorDev
-			events.applyStartCameraEvents(resumingAfterIntro ? 16 : null);
-		}
-		#end
 
 		countDown.cameras = [camOther];
 		countDown.onComplete = initSong;
@@ -475,10 +347,8 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		add(countDown);
 
-		var skipThis = countDown.skipCountdown #if V_SLICE_SUPPORT || skipVSliceCountdown #end;
-		#if V_SLICE_SUPPORT
-		skipVSliceCountdown = false;
-		#end
+		var skipThis = countDown.skipCountdown;
+
 		if (!skipThis) {
 			countDown.onCountdown();
 			if (chars != null)
@@ -498,12 +368,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 			songAudio.setTime(startTime);
 			RhythmCore.songPosition = startTime;
 		}
-		#if V_SLICE_SUPPORT
-		if (funkin.play.PlayState.instance != null)
-			funkin.play.PlayState.instance.isInCountdown = false;
-		VSliceHooks.dispatch('onCountdownEnd', VSliceHooks.event('COUNTDOWN_END'));
-		VSliceHooks.dispatch('onSongStart', VSliceHooks.event('SONG_STARTED'));
-		#end
 		#if HSCRIPT_ALLOWED
 		script.call("onSongStart", []);
 		#end
@@ -523,10 +387,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		#if HSCRIPT_ALLOWED
 		script.call('onSongEnd', []);
-		#end
-
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onSongEnd', VSliceHooks.event('SONG_END'));
 		#end
 
 		cameraController.char = null;
@@ -602,9 +462,7 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		#if HSCRIPT_ALLOWED
 		script.call('onPause', []);
 		#end
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onPause', VSliceHooks.event('PAUSE'));
-		#end
+		
 		events?.videos.pause();
 
 		FlxTween.globalManager.forEach((tween:FlxTween) -> {
@@ -627,9 +485,7 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		#end
 
 		PlayStateConfig.blueBalled++;
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onGameOver', VSliceHooks.event('GAME_OVER'));
-		#end
+
 		events?.videos.pause();
 
 		persistentUpdate = false;
@@ -655,9 +511,7 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		#if HSCRIPT_ALLOWED
 		script.call('onResume', []);
 		#end
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onResume', VSliceHooks.event('RESUME'));
-		#end
+
 		events?.videos.resume();
 
 		FlxTween.globalManager.forEach((tween:FlxTween) -> {
@@ -714,14 +568,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		cutscene?.destroy();
 		cutscene = new funkinIE.game.objects.cutscenes.Cutscene();
-
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onSongRetry', VSliceHooks.event('SONG_RETRY'));
-		if (chars != null)
-			for (c in chars.registry)
-				if (Std.isOfType(c, Character) && cast(c, Character).vslice != null)
-					VSliceHooks.call(cast(c, Character).vslice, 'resetCharacter', true);
-		#end
 
 		core.graphics.shaders.CustomShader.clearAll();
 
@@ -808,34 +654,7 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 	override public function update(elapsed:Float) {
 		super.update(elapsed);
 
-		#if V_SLICE_SUPPORT
-		if (!paused)
-			VSliceHooks.dispatch('onUpdate', VSliceHooks.event('UPDATE', {elapsed: elapsed}));
-
-		if (vsliceCountdownHeld && !paused && !isInCutscene) {
-			vsliceHeldTime += elapsed;
-			if (VSliceHooks.failures > vsliceHeldFailures || vsliceHeldTime > 60) {
-				Console.log('V-Slice: the song script held the countdown and its cutscene did not finish, starting the song', true);
-				if (camHUD != null) {
-					camHUD.visible = true;
-					camHUD.alpha = 1;
-				}
-				if (funkin.play.PlayState.instance != null)
-					funkin.play.PlayState.instance.isInCutscene = false;
-				resumeVSliceCountdown(true);
-			}
-		}
-		#end
-
-		if (FlxG.keys.justPressed.SEVEN && core.ConfigMain.globalData.developerMode) {
-			modding.editors.GameplayEditor.SONG = SONG;
-			// instance is null when the editor opens, so I pass folder and diff here -JloorDev
-			modding.editors.GameplayEditor.folder = songFolder;
-			modding.editors.GameplayEditor.diff = DiffsUtils.difficulties[curDifficulty];
-			MusicBeatState.switchState(() -> new modding.editors.GameplayEditor());
-		}
-
-		if (!paused && !isInCutscene #if V_SLICE_SUPPORT && !vsliceCountdownHeld #end) {
+		if (!paused && !isInCutscene) {
 			RhythmCore.songPosition += elapsed * 1000;
 
 			if (!isInCountdown && songAudio != null && songAudio.inst != null && songAudio.inst.playing) {
@@ -895,10 +714,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		super.stepHit(step);
 
 		songAudio.resyncVocals();
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onStepHit', VSliceHooks.event('SONG_STEP_HIT', {step: step}));
-		funkin.Conductor.stepHit.dispatch();
-		#end
 
 		#if HSCRIPT_ALLOWED
 		if (stage != null)
@@ -920,10 +735,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		if (stage != null)
 			stage.onBeatHit(beat);
-		#if V_SLICE_SUPPORT
-		VSliceHooks.dispatch('onBeatHit', VSliceHooks.event('SONG_BEAT_HIT', {beat: Std.int(beat), step: Std.int(beat * 4)}));
-		funkin.Conductor.beatHit.dispatch();
-		#end
 
 		#if HSCRIPT_ALLOWED
 		script.call('postBeatHit', [beat]);
@@ -932,12 +743,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 	override public function destroy() {
 		PlayStateConfig.isPlaying = false;
-
-		#if V_SLICE_SUPPORT
-		var songScript = funkin.play.PlayState.instance?.currentSongScript;
-		if (songScript != null)
-			VSliceHooks.call(songScript, 'onDestroy', VSliceHooks.event('DESTROY'));
-		#end
 
 		if (FlxG.mouse != null)
 			FlxG.mouse.visible = true;
@@ -995,8 +800,6 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 
 		cameraController = null;
 
-		lime.app.Application.current.window.title = modding.mods.ModData.ModConfig.title;
-
 		core.graphics.shaders.CustomShader.clearAll();
 
 		if (cutscene != null) {
@@ -1007,10 +810,5 @@ class PlayState extends MusicBeatState implements core.schema.interfaces.HotRelo
 		super.destroy();
 
 		core.system.Memory.clearGlobalCache();
-
-		#if V_SLICE_SUPPORT
-		VSliceHooks.reset();
-		funkin.play.PlayState.instance = null;
-		#end
 	}
 }

@@ -174,9 +174,7 @@ class CharacterController extends FunkinSpriteRegistry {
 				var note = noteController.getHittableNote(char.id, i, false);
 				if (note != null) {
 					input.isCPUHit(strumsArr, noteController, char.id, i, false);
-					#if V_SLICE_SUPPORT
-					modding.vslice.VSliceHooks.dispatch('onNoteHit', modding.vslice.VSliceHooks.noteEvent('NOTE_HIT', note, 'sick'));
-					#end
+					
 					#if HSCRIPT_ALLOWED
 					charScript?.call("onNoteHitCPU", [note]);
 					#end
@@ -211,9 +209,7 @@ class CharacterController extends FunkinSpriteRegistry {
 			case NoteHit(note):
 				setSing(char, note.direction);
 				char.isMiss = false;
-				#if V_SLICE_SUPPORT
-				modding.vslice.VSliceHooks.dispatch('onNoteHit', modding.vslice.VSliceHooks.noteEvent('NOTE_HIT', note, note.rating));
-				#end
+				
 				if (rating != null)
 					rating.onNoteHitPlayer();
 				#if HSCRIPT_ALLOWED
@@ -222,10 +218,6 @@ class CharacterController extends FunkinSpriteRegistry {
 
 			case GhostTap:
 				if (!input.isGhostTapping) {
-					#if V_SLICE_SUPPORT
-					modding.vslice.VSliceHooks.dispatch('onNoteGhostMiss',
-						modding.vslice.VSliceHooks.event('NOTE_GHOST_MISS', {dir: i, hasMissed: true, playAnim: true}));
-					#end
 					char.playAnim(Character.getCharAnim(i) + 'miss', true);
 					char.isSing = false;
 					char.isMiss = true;
@@ -271,9 +263,6 @@ class CharacterController extends FunkinSpriteRegistry {
 					nc.getStrumline(char.id)?.spawnSplash(strums[i], i, note.noteType);
 				setSing(char, note.direction);
 				char.isMiss = false;
-				#if V_SLICE_SUPPORT
-				modding.vslice.VSliceHooks.dispatch('onNoteHit', modding.vslice.VSliceHooks.noteEvent('NOTE_HIT', note, note.rating));
-				#end
 			}
 		}
 		var holdingActive = nc.getStrumline(char.id)?.activeOpponentHolds.exists(i);
@@ -290,9 +279,7 @@ class CharacterController extends FunkinSpriteRegistry {
 			note.missAnimPlayed = true;
 			if (rating != null)
 				rating.onNoteHitMiss();
-			#if V_SLICE_SUPPORT
-			modding.vslice.VSliceHooks.dispatch('onNoteMiss', modding.vslice.VSliceHooks.noteEvent('NOTE_MISS', note));
-			#end
+			
 			char.playAnim(Character.getCharAnim(note.direction) + 'miss', true);
 			char.isSing = false;
 			char.isMiss = true;

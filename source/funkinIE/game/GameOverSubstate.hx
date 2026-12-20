@@ -28,8 +28,6 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 		songFolder = PlayState.instance.songFolder;
 		curDifficulty = PlayState.instance.curDifficulty;
 
-		funkin.play.GameOverSubState.instance = new funkin.play.GameOverSubState(this);
-
 		#if HSCRIPT_ALLOWED
 		script.call("onCreate", []);
 		#end
@@ -54,7 +52,7 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 				continue;
 			}
 
-			gameOverData = modding.vslice.VSliceCharacters.readCharacter(Paths.getPath('game/characters/${data.name}/${data.name}', 'json'));
+			gameOverData = FormatJson.readJson(Paths.getPath('game/characters/${data.name}/${data.name}', 'json'));
 
 			var deathCharName:String = (gameOverData != null && gameOverData.gameplay != null && gameOverData.gameplay.death != null) ? gameOverData.gameplay.death.character : data.name;
 
@@ -92,10 +90,9 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 		PlayState.instance.cameraController.isLock = false;
 		PlayState.instance.cameraController.followChar(char);
 
-		var lossSound = suffixed('game/general/sounds/death/default/fnf_loss_sfx', funkin.play.GameOverSubState.blueBallSuffix, 'sound');
-		MasterAudio.playSFX(lossSound ?? Paths.getPath('game/general/sounds/death/' + sound, 'sound'));
+		MasterAudio.playSFX(Paths.getPath('game/general/sounds/death/' + sound, 'sound'));
 
-		char.playAnim(deathAnim('firstDeath'));
+		char.playAnim('firstDeath');
 
 		#if HSCRIPT_ALLOWED
 		script.call("postCreate", []);
@@ -111,24 +108,19 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 		if (char != null)
 			PlayState.instance?.cameraController?.followChar(char);
 
-		if (char.isFinished(deathAnim('firstDeath'))) {
-			char.playAnim(deathAnim('deathLoop'), true);
-			var modMusic = suffixed('game/general/sounds/death/default/gameOver', funkin.play.GameOverSubState.musicSuffix, 'music');
-			FlxG.sound.playMusic(modMusic ?? Paths.getPath('game/general/sounds/death/' + music, 'music'));
-			if (funkin.play.GameOverSubState.instance != null)
-				funkin.play.GameOverSubState.instance.gameOverMusic = FlxG.sound.music;
+		if (char.isFinished('firstDeath')) {
+			char.playAnim('deathLoop', true);
+			FlxG.sound.playMusic(Paths.getPath('game/general/sounds/death/' + music, 'music'));
 		}
 
-		if (Controls.ACCEPT && funkin.play.GameOverSubState.instance?.mustNotExit != true) {
+		if (Controls.ACCEPT) {
 			confirm = true;
-			char.playAnim(deathAnim('deathConfirm'), true);
+			char.playAnim('deathConfirm', true);
 			FlxG.sound.music?.stop();
 			MasterAudio.playSFX(Paths.getPath('game/general/sounds/death/' + endSound, 'music'));
 			new flixel.util.FlxTimer().start(0.7, function(_) {
 				FlxG.camera.fade(flixel.util.FlxColor.BLACK, 2, false, function() {
 					close();
-					var checkpoint = PlayState.instance.lastCheckpointBefore(RhythmCore.songPosition);
-					PlayState.startTime = checkpoint;
 					MusicBeatState.switchState(() -> funkinIE.transitions.loading.LoadingState.forSong(songFolder, curDifficulty));
 				});
 			});
@@ -140,34 +132,11 @@ class GameOverSubstate extends states.substates.MusicBeatSubstate {
 			#if HSCRIPT_ALLOWED
 			script.call("onBack", []);
 			#end
-			if (!PlayStateConfig.isStoryMode)
-				MusicBeatState.switchState(() -> new funkinIE.menus.FreeplayState(), funkinIE.menus.FreeplayState.stickerPackFreeplay ?? 'default');
-			else
-				MusicBeatState.switchState(() -> new funkinIE.menus.StoryMenuState(), funkinIE.menus.StoryMenuState.stickerPackStory ?? 'default');
 		}
 
 		#if HSCRIPT_ALLOWED
 		if (script.hasScripts)
 			script.call("postUpdate", []);
 		#end
-	}
-
-	// V-Slice scripts pick a death variant through these suffixes -JloorDev
-	function deathAnim(name:String):String {
-		var suffix = funkin.play.GameOverSubState.animationSuffix;
-		return suffix != null && suffix != '' && char.existsAnim(name + suffix) ? name + suffix : name;
-	}
-
-	// mod sounds aren't bundled assets, funkin.Paths loads them from disk -JloorDev
-	static function suffixed(path:String, suffix:String, type:String):Dynamic {
-		if (suffix == null || suffix == '')
-			return null;
-		return type == 'music' ? funkin.Paths.music(path + suffix) : funkin.Paths.sound(path + suffix);
-	}
-
-	override public function destroy() {
-		if (funkin.play.GameOverSubState.instance?.engine == this)
-			funkin.play.GameOverSubState.instance = null;
-		super.destroy();
 	}
 }

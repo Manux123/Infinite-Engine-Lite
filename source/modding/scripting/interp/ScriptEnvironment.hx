@@ -25,13 +25,6 @@ class ScriptEnvironment extends Environment {
 	public function importPathToFile(importPath:String):Null<String> {
 		var reload = importPath.replace('.', '/') + '.hx';
 
-		var mod = modding.mods.ModsRegistry.currentMod;
-		if (mod != null && mod != '') {
-			var path = '${core.assets.Library.modsFolder}/$mod/$reload';
-			if (Paths.exists(path))
-				return path;
-		}
-
 		for (folder in scriptFolders) {
 			var path = '$folder/$reload';
 			if (Paths.exists(path))
