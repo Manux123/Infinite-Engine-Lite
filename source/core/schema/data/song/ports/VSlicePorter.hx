@@ -5,9 +5,8 @@ import core.schema.data.song.SongData;
 class VSlicePorter implements FormatChartConverter {
 	public function new() {}
 
-	public function detect(raw:Dynamic):Bool {
+	public function detect(raw:Dynamic):Bool
 		return raw.version != null && raw.notes != null && raw.scrollSpeed != null && !Std.isOfType(raw.notes, Array);
-	}
 
 	public function convert(raw:Dynamic):SongData {
 		var songName:String = raw._songName ?? 'unknown';
@@ -29,9 +28,8 @@ class VSlicePorter implements FormatChartConverter {
 			resolvedDiff = diff;
 		else if (availDiffs.length > 0)
 			resolvedDiff = availDiffs[0];
-		else {
+		else
 			return makeEmpty(songName, bpm, stage, player, opponent, girlfriend);
-		}
 
 		var rawNotes:Array<Dynamic> = cast Reflect.field(notesObj, resolvedDiff);
 
